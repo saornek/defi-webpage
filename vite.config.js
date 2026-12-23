@@ -29,7 +29,7 @@ const pagesFallback = {
 export default defineConfig(({ mode }) => {
   if (mode !== 'demo') return { plugins: [react()] }
   return {
-    base: '/defi-webpage/',
+    base: '/',
     // Hides every VITE_* value, so real Firebase settings can never end up in the demo.
     envPrefix: 'DEMO_',
     plugins: [translate(), react(), demoPlugin, pagesFallback],

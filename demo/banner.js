@@ -27,7 +27,7 @@ button('Reset demo', () => {
 });
 document.body.prepend(banner);
 
-// The app links to "/schedule" and the like, which would leave the /defi-webpage/ folder.
+// The app links to "/schedule" and the like. Keep them inside the demo's base path.
 document.addEventListener('click', (event) => {
   const href = event.target.closest?.('a')?.getAttribute('href');
   if (!href?.startsWith('/') || event.button !== 0 || event.metaKey || event.ctrlKey) return;
