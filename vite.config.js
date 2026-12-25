@@ -12,9 +12,10 @@ const demoPlugin = {
   name: 'demo',
   transformIndexHtml: {
     order: 'pre',
-    handler: () => [
-      { tag: 'script', attrs: { type: 'module', src: '/demo/banner.js' }, injectTo: 'body' },
-    ],
+    handler: (html) => ({
+      html: html.replace('<html lang="tr">', '<html lang="en">'),
+      tags: [{ tag: 'script', attrs: { type: 'module', src: '/demo/banner.js' }, injectTo: 'body' }],
+    }),
   },
 }
 

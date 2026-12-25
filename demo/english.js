@@ -4,20 +4,54 @@
 // An optional third value limits a pair to one file.
 export const phrases = [
   // Name and locale
-  [`Biz Bize <span style={{ color: '#8bc34a' }}>Defi 2026</span>`, `<span style={{ color: '#8bc34a' }}>Defi</span>`],
+  ['Biz Bize Defi 2026', 'Defi'],
+  ['Double ve <span lang="en">Mix</span>', 'Doubles &amp; Mixed'],
   [`'tr-TR'`, `'en-GB'`],
 
+  // Home
+  ['Maç işlemleri', 'Match actions'],
+  ['Bölümler', 'Sections'],
+  ['Yaklaşan', 'Upcoming'],
+  ['Sıralama', 'Ladder'],
+  ['Sıradaki maç', 'Next on court'],
+  ['Diğer maçlar', 'Other matches'],
+  ['Onaylandı', 'Confirmed'],
+  ['Tarih bekleniyor', 'Needs a date'],
+  ['`${left} gün kaldı`', '`Days left: ${left}`'],
+  ['Süre doldu', 'Time is up'],
+  ['Son sonuçlar', 'Recent results'],
+  ['Son 7 günde girilen sonuç yok.', 'No results in the last 7 days.'],
+  ['Son 7 gün', 'Last 7 days'],
+  ['Yeni sıra:', 'Moved to'],
+  ['Liderlik korundu', 'Defended #1'],
+  ['yeni sırası:', 'drops to'],
+  ['}G - ', '}W - '],
+  ['}M`', '}L`'],
+  ['Teklife açık', 'Open to challenge'],
+  ['Teklif edilen veya planlanan maç var', 'Has a pending or scheduled match'],
+  ['Pasif — maç teklifine kapalı', 'Inactive: not open to challenges'],
+
+  // Headings, forms and login
+  [`Sonuç <span className="accent">Bildir</span>`, `Report <span className="accent">Result</span>`],
+  [`Maç <span className="accent">Takvimi</span>`, `Match <span className="accent">Schedule</span>`],
+  [`En fazla 2 set. 1-1 berabere kalınırsa tiebreak oynanır (10'a ilk ulaşan kazanır).`, 'Up to 2 sets. At 1-1, play a tiebreak (first to 10 wins).'],
+  [`>Maç</span>`, `>Match</span>`],
+  [`aria-label="Saat"`, `aria-label="Hour"`],
+  [`aria-label="Dakika"`, `aria-label="Minute"`],
+  ['Yalnızca admin girişi', 'Admin access only'],
+  ['Giriş yapılıyor...', 'Signing in...'],
+  ['Giriş yap', 'Sign in'],
+  ['E-posta veya şifre hatalı.', 'Invalid email or password.'],
+  ['E-posta', 'Email'],
+  ['Şifre', 'Password'],
+
   // Ladder
-  ['Double ve Mix', 'Doubles & Mixed'],
   ['Takvim', 'Schedule'],
   ['Maç Teklifi', 'Challenge'],
   ['Sonuç Bildir', 'Report Result'],
-  ['Sıralama Tablosu', 'Ladder'],
   ['aktif takım', 'active teams'],
   ['Yükleniyor...', 'Loading...'],
   ['Henüz takım yok', 'No teams yet'],
-  ['⏸ Pasif — maç teklifine kapalı', '⏸ Inactive: not open to challenges'],
-  ['⚡ Teklif edilen veya planlanan maç var', '⚡ Has a pending or scheduled match'],
   ['Lider', 'Leader'],
   ['Arşivlenmiş takımları gizle', 'Hide archived teams'],
   ['Arşivlenmiş takımları göster', 'Show archived teams'],
@@ -79,7 +113,6 @@ export const phrases = [
     'You have an active match. Finish it before sending a new challenge.'],
 
   // Report result
-  [`Sonuç <span style={{ color: '#8bc34a' }}>Bildir</span>`, `Report <span style={{ color: '#8bc34a' }}>Result</span>`],
   ['Skor girişlerinde bir hata yaptıysanız, lütfen admin ile iletişime geçiniz', 'If you entered a score wrong, please contact an admin'],
   ['Set 1 skorlarını giriniz.', 'Enter the set 1 score.'],
   ['Tiebreak skorlarını giriniz.', 'Enter the tiebreak score.'],
@@ -103,7 +136,6 @@ export const phrases = [
   ['Tek set mi?', 'Only one set?'],
   ['Tek set', 'One set'],
   ['Sadece 1 set oynandı.', 'Only 1 set was played.'],
-  [`En fazla 2 set. 1-1 berabere kalınırsa tiebreak oynanır (10\\'a ilk ulaşan kazanır).`, 'Up to 2 sets. At 1-1, play a tiebreak (first to 10 wins).'],
   ['kazandı', 'won'],
   ['⚡ Setler 1-1 berabere, tiebreak skorlarını girin.', '⚡ Sets are 1-1. Enter the tiebreak score.'],
   ['⚡ 1-1 beraberlik — tiebreak (ilk 10 puana)', '⚡ 1-1: tiebreak (first to 10)'],
@@ -114,7 +146,6 @@ export const phrases = [
   ['Gönder', 'Submit'],
 
   // Schedule
-  [`Maç <span style={{ color: '#8bc34a' }}>Takvimi</span>`, `Match <span style={{ color: '#8bc34a' }}>Schedule</span>`],
   ['Bütün Maçlar', 'All matches'],
   ['Gelecek', 'Upcoming'],
   ['Tarih Bekleyen', 'Awaiting date'],
@@ -220,6 +251,5 @@ export const phrases = [
   [`>DD</option>`, `>MM</option>`],
   ['Skorlar', 'Scores'],
   ['Maçı oluştur ve sıralamayı güncelle', 'Create match and update ladder'],
-  [`>Maç</div>`, `>Match</div>`],
   ['Geri', 'Back'],
 ];

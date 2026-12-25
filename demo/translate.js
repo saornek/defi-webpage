@@ -19,7 +19,7 @@ export function translate() {
     name: 'demo-translate',
     enforce: 'pre',
     transform(code, id) {
-      if (!/\/src\/.*\.jsx$/.test(id)) return null;
+      if (!/\/src\/.*\.jsx?$/.test(id)) return null;
       let out = code;
       for (const rule of rules) {
         if (rule.file && !id.endsWith('/' + rule.file)) continue;

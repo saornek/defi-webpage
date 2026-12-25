@@ -55,11 +55,22 @@ export function createSeed() {
     score: '4-6, 3-6', winnerId: 't1', loserId: 't2', isTie: false,
   };
 
+  const result = (from, to, winnerId, score, days, positions) => ({
+    matchId: 'earlier-' + from + to, fromTeamId: from, toTeamId: to,
+    fromTeamName: teams[from].name, toTeamName: teams[to].name,
+    score, winnerId, loserId: winnerId === from ? to : from, isTie: false,
+    enteredAt: at(-days), positions,
+  });
+
   return {
     admins: { 'demo-admin': {} },
     teams,
     matchRequests,
-    results: { r1: { ...played, enteredAt: at(-14) } },
+    results: {
+      r1: { ...played, enteredAt: at(-14) },
+      r2: result('t4', 't3', 't4', '6-4, 7-5', 1, { t4: { before: 4, after: 3 }, t3: { before: 3, after: 4 } }),
+      r3: result('t2', 't1', 't1', '3-6, 2-6', 3, { t1: { before: 1, after: 1 }, t2: { before: 2, after: 2 } }),
+    },
     matchHistory: {},
     auditLog: {
       a1: {
