@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { collection, addDoc, updateDoc, getDocs, query, orderBy, doc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../Firebase';
+import { rankPositions } from '../../lib/match';
 
 export default function WOPanel({ teams, matches }) {
   const [applying, setApplying] = useState(null);
@@ -35,7 +36,11 @@ export default function WOPanel({ teams, matches }) {
     const loserName = loserId === match.fromTeamId ? match.fromTeamName : match.toTeamName;
     setApplying(match.id);
     try {
+      const snap = await getDocs(collection(db, 'teams'));
+      const current = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const positions = rankPositions(current, winnerId, loserId, true);
       await addDoc(collection(db, 'results'), {
+        ...(positions && { positions }),
         matchId: match.id, fromTeamId: match.fromTeamId, toTeamId: match.toTeamId,
         fromTeamName: match.fromTeamName, toTeamName: match.toTeamName,
         score: '6-0, 6-0', winnerId, loserId, isWO: true, enteredAt: serverTimestamp(),

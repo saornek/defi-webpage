@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { collection, addDoc, updateDoc, getDocs, query, orderBy, doc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../Firebase';
+import { rankPositions } from '../../lib/match';
 
 export default function AddMatchPanel({ teams, onSuccess }) {
   const [team1Id, setTeam1Id] = useState('');
@@ -121,7 +122,15 @@ export default function AddMatchPanel({ teams, onSuccess }) {
           createdByAdmin: true, woRequested: false, expiresAt: null,
         });
 
+        let positions = null;
+        if (loserId) {
+          const snap = await getDocs(collection(db, 'teams'));
+          const teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          positions = rankPositions(teams, winnerId, loserId, hasClearWinner && winnerId === team1Id);
+        }
+
         await addDoc(collection(db, 'results'), {
+          ...(positions && { positions }),
           matchId: matchRef.id,
           fromTeamId: team1Id, toTeamId: team2Id,
           fromTeamName: team1.name, toTeamName: team2.name,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, orderBy, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../Firebase';
+import '../styles/theme.css';
 
 export default function Challenge() {
   const [teams, setTeams] = useState([]);
@@ -172,293 +173,182 @@ export default function Challenge() {
     ? requests.some(r => (r.fromTeamId === myTeam.id || r.toTeamId === myTeam.id) && ['pending', 'accepted'].includes(r.status))
     : false;
 
-  const inputStyle = {
-    width: '100%', padding: '10px 12px', borderRadius: 8,
-    border: '1px solid #2e4a2e', background: '#111f11',
-    color: '#fff', fontSize: 14, boxSizing: 'border-box',
-  };
-
-  const selectStyle = {
-    flex: 1, padding: '10px 12px', borderRadius: 8,
-    border: '1px solid #2e4a2e', background: '#111f11',
-    color: '#fff', fontSize: 14,
-  };
-
-  if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#0f1f0f', padding: 40, fontSize: 14, color: '#4a7a4a' }}>
-      Yükleniyor...
-    </div>
+  const shell = children => (
+    <div className="defi"><div className="page narrow">{children}</div></div>
   );
 
-  return (
-    <div style={{ minHeight: '100vh', background: '#0f1f0f', color: '#fff', fontFamily: 'system-ui, sans-serif' }}>
-      <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 24px' }}>
+  if (loading) return shell(<div className="card empty">Yükleniyor...</div>);
 
-        <div style={{ paddingTop: 48, paddingBottom: 24, borderBottom: '1px solid #1e3a1e' }}>
-          <a href="/" style={{ fontSize: 13, color: '#4a7a4a', textDecoration: 'none' }}>← Sıralamalara geri dön</a>
-          <h1 style={{ fontSize: 32, fontWeight: 800, margin: '12px 0 4px' }}>
-            {acceptingRequest ? 'Maç saati belirle' : 'Maç Teklifi'}
-          </h1>
-          <p style={{ fontSize: 13, color: '#4a7a4a', margin: 0 }}>
-            {acceptingRequest ? 'Maçı kabul etmeden önce bir tarih ve saat seçin.' : 'Maç teklifi gönderin veya tekliflere yanıt verin.'}
-          </p>
+  const option = (team, onClick, selected) => (
+    <button type="button" key={team.id} onClick={onClick} className={'option' + (selected ? ' selected' : '')}>
+      <span className="num">{team.position}</span>
+      {team.name}
+    </button>
+  );
+
+  return shell(
+    <>
+      <header className="stack">
+        <a href="/" className="back">← Sıralamalara geri dön</a>
+        <h1>{acceptingRequest ? 'Maç saati belirle' : 'Maç Teklifi'}</h1>
+        <p className="muted">
+          {acceptingRequest ? 'Maçı kabul etmeden önce bir tarih ve saat seçin.' : 'Maç teklifi gönderin veya tekliflere yanıt verin.'}
+        </p>
+      </header>
+
+      {error && <div className="alert error" role="alert">{error}</div>}
+
+      {view === 'success' && (
+        <div className="card featured stack lg">
+          <h3 className="accent">{success}</h3>
+          <a href="/" className="btn primary">Sıralamalara geri dön →</a>
         </div>
+      )}
 
-        <div style={{ paddingTop: 32 }}>
+      {acceptingRequest && (
+        <div className="stack lg">
+          <div className="card raised stack">
+            <span className="muted">Maç teklifi aldığınız takım:</span>
+            <h3>{acceptingRequest.fromTeamName}</h3>
+            <p className="muted warn">⚠ Maç tarihini 3 gün içinde belirlemeniz gerekiyor, aksi takdirde rakip WO talep edebilir.</p>
+          </div>
 
-          {error && (
-            <div style={{ background: '#2a0f0f', border: '1px solid #cc000044', borderRadius: 8, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#ff6b6b' }}>
-              {error}
-            </div>
-          )}
+          <label className="field">
+            <span className="label">Maç Tarihi</span>
+            <input type="date" className="input" value={matchDate} onChange={e => setMatchDate(e.target.value)} min={new Date().toISOString().split('T')[0]} />
+          </label>
 
-          {view === 'success' && (
-            <div style={{ background: '#0f2a0f', border: '1px solid #4caf5044', borderRadius: 8, padding: '20px', fontSize: 14, color: '#8bc34a' }}>
-              <div style={{ fontWeight: 600, marginBottom: 12 }}>{success}</div>
-              <a href="/" style={{ fontSize: 13, color: '#8bc34a', textDecoration: 'none', fontWeight: 600 }}>Sıralamalara geri dön →</a>
-            </div>
-          )}
-
-          {acceptingRequest && (
-            <div>
-              <div style={{ padding: '16px', background: '#162a16', borderRadius: 10, border: '1px solid #2e4a2e', marginBottom: 24 }}>
-                <div style={{ fontSize: 12, color: '#4caf50', marginBottom: 4 }}>Maç teklifi aldığınız takım:</div>
-                <div style={{ fontSize: 16, fontWeight: 600 }}>{acceptingRequest.fromTeamName}</div>
-                <div style={{ fontSize: 12, color: '#e09040', marginTop: 6 }}>
-                  ⚠ Maç tarihini 3 gün içinde belirlemeniz gerekiyor, aksi takdirde rakip WO talep edebilir.
-                </div>
-              </div>
-
-              <div style={{ marginBottom: 16 }}>
-                <label style={{ display: 'block', fontSize: 13, color: '#4a7a4a', marginBottom: 6 }}>Maç Tarihi</label>
-                <input
-                  type="date"
-                  value={matchDate}
-                  onChange={e => setMatchDate(e.target.value)}
-                  min={new Date().toISOString().split('T')[0]}
-                  style={inputStyle}
-                />
-              </div>
-
-              <div style={{ marginBottom: 24 }}>
-                <label style={{ display: 'block', fontSize: 13, color: '#4a7a4a', marginBottom: 6 }}>Maç Saati</label>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <select value={matchHour} onChange={e => setMatchHour(e.target.value)} style={selectStyle}>
-                    <option value=''>Saat</option>
-                    {Array.from({ length: 24 }, (_, i) => (
-                      <option key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</option>
-                    ))}
-                  </select>
-                  <select value={matchMin} onChange={e => setMatchMin(e.target.value)} style={selectStyle}>
-                    <option value=''>Dakika</option>
-                    {['00', '15', '30', '45'].map(m => (
-                      <option key={m} value={m}>{m}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <button onClick={handleConfirmAccept}
-                style={{ width: '100%', padding: 14, borderRadius: 10, border: 'none', background: '#8bc34a', color: '#0f1f0f', fontSize: 14, fontWeight: 700, cursor: 'pointer', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Teklifi Kabul Et
-              </button>
-              <button onClick={() => { setAcceptingRequest(null); setError(''); }}
-                style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid #2e4a2e', background: 'transparent', fontSize: 13, cursor: 'pointer', color: '#4a7a4a' }}>
-                İptal
-              </button>
-            </div>
-          )}
-
-          {!acceptingRequest && view === 'select-team' && (
-            <div>
-              <p style={{ fontSize: 11, fontWeight: 600, marginBottom: 12, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Hangi takımdasın?</p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {teams.filter(t => t.status === 'active').map(team => (
-                  <div key={team.id} onClick={() => handleSelectMyTeam(team)}
-                    style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', borderRadius: 10, border: '1px solid #1e3a1e', background: '#131f13', cursor: 'pointer' }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = '#8bc34a'}
-                    onMouseLeave={e => e.currentTarget.style.borderColor = '#1e3a1e'}
-                  >
-                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#1a2e1a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#8bc34a', flexShrink: 0 }}>
-                      {team.position}
-                    </div>
-                    <div style={{ fontSize: 14, fontWeight: 500 }}>{team.name}</div>
-                  </div>
+          <div className="field">
+            <span className="label">Maç Saati</span>
+            <div className="row">
+              <select className="input" aria-label="Saat" value={matchHour} onChange={e => setMatchHour(e.target.value)}>
+                <option value=''>Saat</option>
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</option>
                 ))}
-              </div>
+              </select>
+              <select className="input" aria-label="Dakika" value={matchMin} onChange={e => setMatchMin(e.target.value)}>
+                <option value=''>Dakika</option>
+                {['00', '15', '30', '45'].map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="stack">
+            <button type="button" className="btn primary block" onClick={handleConfirmAccept}>Teklifi Kabul Et</button>
+            <button type="button" className="btn block" onClick={() => { setAcceptingRequest(null); setError(''); }}>İptal</button>
+          </div>
+        </div>
+      )}
+
+      {!acceptingRequest && view === 'select-team' && (
+        <div className="stack">
+          <p className="label">Hangi takımdasın?</p>
+          {teams.filter(t => t.status === 'active').map(team => option(team, () => handleSelectMyTeam(team)))}
+        </div>
+      )}
+
+      {!acceptingRequest && view === 'select-target' && myTeam && (
+        <div className="stack lg">
+          <div className="card raised stack">
+            <span className="label">Oynayan takım</span>
+            <h3>{myTeam.name} (#{myTeam.position})</h3>
+
+            {myActiveChallenge ? (() => {
+              const isSender = myActiveChallenge.fromTeamId === myTeam.id;
+              const opponent = isSender ? myActiveChallenge.toTeamName : myActiveChallenge.fromTeamName;
+              const days = daysSince(myActiveChallenge.requestedAt);
+              const scheduled = myActiveChallenge.scheduledAt ? formatScheduled(myActiveChallenge.scheduledAt) : null;
+              const daysLeft = 3 - days;
+              const accepted = myActiveChallenge.status === 'accepted';
+              return (
+                <div className="stack">
+                  <span className="muted">Aktif maçınız</span>
+                  <p>{isSender ? 'Maç teklifini gönderdiğiniz takım:' : 'Size maç teklifi gönderen takım:'} <b>{opponent}</b></p>
+                  <p className={accepted ? 'accent' : 'warn'}>
+                    {myActiveChallenge.status === 'pending' ? '⏳ Tarih belirlenmesi bekleniyor' : '✅ Teklif kabul edildi. Maç tarihi belirlendi.'}
+                  </p>
+                  {scheduled && <p className="mono accent">📅 {scheduled}</p>}
+                  {myActiveChallenge.status === 'pending' && isSender && days >= 3 && !myActiveChallenge.woRequested && (
+                    <p className="muted danger">⚠ Teklifiniz üzerinden {days} gün geçti — aşağıdan WO talebi isteyebilirsiniz.</p>
+                  )}
+                  {myActiveChallenge.status === 'pending' && isSender && days < 3 && (
+                    <p className="muted warn">{opponent} tarih belirlemesi için kalan gün: {daysLeft}</p>
+                  )}
+                  {myActiveChallenge.status === 'pending' && !isSender && (
+                    <p className="muted warn">⚠ Maç tarihi belirlemen gerekiyor — {daysLeft > 0 ? daysLeft + ' gün kaldı' : 'süre doldu.'}</p>
+                  )}
+                  {myActiveChallenge.woRequested && <p className="muted danger">🔴 WO talep edildi — admin incelemesi bekleniyor.</p>}
+                </div>
+              );
+            })() : (
+              <span className="muted">Henüz maç teklifi yok.</span>
+            )}
+          </div>
+
+          {pendingIncoming.length > 0 && (
+            <div className="stack">
+              <p className="label">Gelen teklifler</p>
+              {pendingIncoming.map(req => {
+                const daysLeft = 3 - daysSince(req.requestedAt);
+                return (
+                  <div key={req.id} className="card featured stack">
+                    <h3>{req.fromTeamName} seninle maç yapmak istiyor.</h3>
+                    <p className={'muted ' + (daysLeft <= 1 ? 'danger' : 'warn')}>
+                      ⚠ {daysLeft > 0 ? 'Maç tarihi belirlemen için ' + daysLeft + ' gün kaldı.' : 'Teklif süresi doldu — teklif eden takım WO talep edebilir.'}
+                    </p>
+                    <button type="button" className="btn primary" onClick={() => { setAcceptingRequest(req); setError(''); }}>Tarih belirle ve kabul et</button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
-          {!acceptingRequest && view === 'select-target' && myTeam && (
-            <div>
+          {mySentChallenges.length > 0 && (
+            <div className="stack">
+              <p className="label">Gönderdiğiniz teklifler</p>
+              {mySentChallenges.map(req => {
+                const days = daysSince(req.requestedAt);
+                const canRequestWO = days >= 3 && !req.woRequested;
+                return (
+                  <div key={req.id} className="card stack">
+                    <h3>{req.toTeamName} takımının tarih belirlemesi bekleniyor</h3>
+                    <p className={'muted' + (days >= 3 ? ' danger' : '')}>
+                      {days === 0 ? 'Bugün gönderildi.' : days + ' gün önce gönderildi.'}
+                      {days >= 3 && !req.woRequested && ' — Teklif süresi doldu'}
+                      {req.woRequested && ' — WO talep edildi, admin incelemesi bekleniyor.'}
+                    </p>
+                    {canRequestWO && <button type="button" className="btn danger-fill" onClick={() => handleRequestWO(req)}>WO talep et</button>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-              <div style={{ marginBottom: 20, padding: '16px', background: '#162a16', borderRadius: 10, border: '1px solid #2e4a2e' }}>
-                <div style={{ fontSize: 11, color: '#4caf50', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Oynayan takım</div>
-                <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 12 }}>{myTeam.name} (#{myTeam.position})</div>
-
-                {myActiveChallenge ? (() => {
-                  const isSender = myActiveChallenge.fromTeamId === myTeam.id;
-                  const opponent = isSender ? myActiveChallenge.toTeamName : myActiveChallenge.fromTeamName;
-                  const days = daysSince(myActiveChallenge.requestedAt);
-                  const scheduled = myActiveChallenge.scheduledAt ? formatScheduled(myActiveChallenge.scheduledAt) : null;
-                  const daysLeft = 3 - days;
-                  return (
-                    <div>
-                      <div style={{ fontSize: 12, color: '#4a7a4a', marginBottom: 6 }}>Aktif maçınız</div>
-                      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                        {isSender ? 'Maç teklifini gönderdiğiniz takım:' : 'Size maç teklifi gönderen takım:'} {opponent}
-                      </div>
-                      <div style={{ display: 'inline-block', fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 20, marginBottom: scheduled ? 8 : 0,
-                        background: myActiveChallenge.status === 'accepted' ? '#0f2a0f' : '#1a2a0f',
-                        color: myActiveChallenge.status === 'accepted' ? '#8bc34a' : '#c8e64a',
-                        border: '1px solid',
-                        borderColor: myActiveChallenge.status === 'accepted' ? '#3a6a3a' : '#4a5a2a',
-                      }}>
-                        {myActiveChallenge.status === 'pending'
-                          ? '⏳ Tarih belirlenmesi bekleniyor'
-                          : '✅ Teklif kabul edildi. Maç tarihi belirlendi.'}
-                      </div>
-                      {scheduled && (
-                        <div style={{ fontSize: 12, color: '#8bc34a', marginTop: 4 }}>
-                          📅 {scheduled}
-                        </div>
-                      )}
-                      {myActiveChallenge.status === 'pending' && isSender && days >= 3 && !myActiveChallenge.woRequested && (
-                        <div style={{ fontSize: 11, color: '#ff6b6b', marginTop: 6 }}>
-                          ⚠ Teklifiniz üzerinden {days} gün geçti — aşağıdan WO talebi isteyebilirsiniz.
-                        </div>
-                      )}
-                      {myActiveChallenge.status === 'pending' && isSender && days < 3 && (
-                        <div style={{ fontSize: 11, color: '#e09040', marginTop: 6 }}>
-                          {opponent} tarih belirlemesi için kalan gün: {daysLeft}
-                        </div>
-                      )}
-                      {myActiveChallenge.status === 'pending' && !isSender && (
-                        <div style={{ fontSize: 11, color: '#e09040', marginTop: 6 }}>
-                          ⚠ Maç tarihi belirlemen gerekiyor — {daysLeft > 0 ? daysLeft + ' gün kaldı' : 'süre doldu.'}
-                        </div>
-                      )}
-                      {myActiveChallenge.woRequested && (
-                        <div style={{ fontSize: 11, color: '#ff6b6b', marginTop: 6 }}>
-                          🔴 WO talep edildi — admin incelemesi bekleniyor.
-                        </div>
-                      )}
-                    </div>
-                  );
-                })() : (
-                  <div style={{ fontSize: 12, color: '#4a7a4a' }}>Henüz maç teklifi yok.</div>
-                )}
-              </div>
-
-              {pendingIncoming.length > 0 && (
-                <div style={{ marginBottom: 24 }}>
-                  <p style={{ fontSize: 11, fontWeight: 600, marginBottom: 10, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Gelen teklifler
-                  </p>
-                  {pendingIncoming.map(req => {
-                    const days = daysSince(req.requestedAt);
-                    const daysLeft = 3 - days;
-                    return (
-                      <div key={req.id} style={{ padding: '14px 16px', borderRadius: 10, border: '1px solid #3a6a3a', background: '#162a16', marginBottom: 8 }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{req.fromTeamName} seninle maç yapmak istiyor.</div>
-                        <div style={{ fontSize: 12, color: daysLeft <= 1 ? '#ff6b6b' : '#e09040', marginBottom: 10 }}>
-                          ⚠ {daysLeft > 0 ? 'Maç tarihi belirlemen için ' + daysLeft + ' gün kaldı.' : 'Teklif süresi doldu — teklif eden takım WO talep edebilir.'}
-                        </div>
-                        <button onClick={() => { setAcceptingRequest(req); setError(''); }}
-                          style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: '#8bc34a', color: '#0f1f0f', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-                          Tarih belirle ve kabul et
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
+          {!hasAnyActive && (
+            <div className="stack">
+              <p className="label">Rakibini belirle</p>
+              {eligibleTargets.length === 0 ? (
+                <div className="card empty">Maç teklifi edebileceğiniz bir takım yok. Sıralamada 1. olabilirsiniz veya üstünüzdeki tüm takımlar pasif durumda olabilir.</div>
+              ) : (
+                eligibleTargets.map(team => option(team, () => setSelectedTarget(team), selectedTarget?.id === team.id))
               )}
-
-              {mySentChallenges.length > 0 && (
-                <div style={{ marginBottom: 24 }}>
-                  <p style={{ fontSize: 11, fontWeight: 600, marginBottom: 10, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Gönderdiğiniz teklifler
-                  </p>
-                  {mySentChallenges.map(req => {
-                    const days = daysSince(req.requestedAt);
-                    const canRequestWO = days >= 3 && !req.woRequested;
-                    return (
-                      <div key={req.id} style={{ padding: '14px 16px', borderRadius: 10, border: '1px solid #2e4a2e', background: '#131f13', marginBottom: 8 }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                          {req.toTeamName} takımının tarih belirlemesi bekleniyor
-                        </div>
-                        <div style={{ fontSize: 12, color: days >= 3 ? '#ff6b6b' : '#4a7a4a', marginBottom: canRequestWO ? 10 : 0 }}>
-                          {days === 0 ? 'Bugün gönderildi.' : days + ' gün önce gönderildi.'}
-                          {days >= 3 && !req.woRequested && ' — Teklif süresi doldu'}
-                          {req.woRequested && ' — WO talep edildi, admin incelemesi bekleniyor.'}
-                        </div>
-                        {canRequestWO && (
-                          <button onClick={() => handleRequestWO(req)}
-                            style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#cc0000', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-                            WO talep et
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {!hasAnyActive && (
+              {selectedTarget && (
                 <>
-                  <p style={{ fontSize: 11, fontWeight: 600, marginBottom: 10, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Rakibini belirle
-                  </p>
-
-                  {eligibleTargets.length === 0 ? (
-                    <div style={{ padding: 24, borderRadius: 10, border: '1px solid #1e3a1e', fontSize: 14, color: '#4a7a4a', textAlign: 'center' }}>
-                      Maç teklifi edebileceğiniz bir takım yok. Sıralamada 1. olabilirsiniz veya üstünüzdeki tüm takımlar pasif durumda olabilir.
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {eligibleTargets.map(team => (
-                        <div key={team.id} onClick={() => setSelectedTarget(team)}
-                          style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', borderRadius: 10, border: '1px solid', borderColor: selectedTarget?.id === team.id ? '#8bc34a' : '#1e3a1e', background: selectedTarget?.id === team.id ? '#162a16' : '#131f13', cursor: 'pointer' }}
-                        >
-                          <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#1a2e1a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#8bc34a', flexShrink: 0 }}>
-                            {team.position}
-                          </div>
-                          <div style={{ fontSize: 14, fontWeight: 500 }}>{team.name}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {selectedTarget && (
-                    <div style={{ marginTop: 20 }}>
-                      <button onClick={handleSendChallenge} disabled={sending}
-                        style={{ width: '100%', padding: 14, borderRadius: 10, border: 'none', background: '#8bc34a', color: '#0f1f0f', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: sending ? 0.7 : 1, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                        {sending ? 'Gönderiliyor...' : selectedTarget.name + ' takımına maç teklifi gönder'}
-                      </button>
-                      <button onClick={() => { setMyTeam(null); setView('select-team'); setSelectedTarget(null); }}
-                        style={{ width: '100%', marginTop: 8, padding: 12, borderRadius: 10, border: '1px solid #2e4a2e', background: 'transparent', fontSize: 13, cursor: 'pointer', color: '#4a7a4a' }}>
-                        Geri
-                      </button>
-                    </div>
-                  )}
+                  <button type="button" className="btn primary block" onClick={handleSendChallenge} disabled={sending}>
+                    {sending ? 'Gönderiliyor...' : selectedTarget.name + ' takımına maç teklifi gönder'}
+                  </button>
+                  <button type="button" className="btn block" onClick={() => { setMyTeam(null); setView('select-team'); setSelectedTarget(null); }}>Geri</button>
                 </>
               )}
-
-              {hasAnyActive && pendingIncoming.length === 0 && (
-                <div style={{ padding: '16px 20px', borderRadius: 10, border: '1px solid #2e4a2e', background: '#111f11', fontSize: 13, color: '#4a7a4a', textAlign: 'center' }}>
-                  Aktif bir maçınız var — yeni teklif göndermek için mevcut maçınızın tamamlanması gerekmektedir.
-                </div>
-              )}
-
             </div>
           )}
-        </div>
 
-        <div style={{ paddingTop: 40, paddingBottom: 40, marginTop: 32, borderTop: '1px solid #1e3a1e' }}>
-          <a href="/" style={{ fontSize: 12, color: '#2e4a2e', textDecoration: 'none' }}>← Sıralamalara geri dön</a>
+          {hasAnyActive && pendingIncoming.length === 0 && (
+            <div className="card empty">Aktif bir maçınız var — yeni teklif göndermek için mevcut maçınızın tamamlanması gerekmektedir.</div>
+          )}
         </div>
-
-      </div>
-    </div>
+      )}
+    </>
   );
 }
