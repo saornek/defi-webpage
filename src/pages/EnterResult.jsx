@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where, getDocs, orderBy, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../Firebase';
+import '../styles/theme.css';
+import { rankPositions } from '../lib/match';
 
 export default function EnterResult() {
   const [matches, setMatches] = useState([]);
@@ -102,7 +104,15 @@ export default function EnterResult() {
     const loserId = isTie || isAbandonedSplit ? null : (winnerId === selectedMatch.fromTeamId ? selectedMatch.toTeamId : selectedMatch.fromTeamId);
 
     try {
+      // Read the ladder before it moves, so the result can record the rank change.
+      let positions = null;
+      if (loserId) {
+        const snap = await getDocs(collection(db, 'teams'));
+        const teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        positions = rankPositions(teams, winnerId, loserId, hasClearWinner && winnerId === selectedMatch.fromTeamId);
+      }
       await addDoc(collection(db, 'results'), {
+        ...(positions && { positions }),
         matchId: selectedMatch.id,
         fromTeamId: selectedMatch.fromTeamId,
         toTeamId: selectedMatch.toTeamId,
@@ -151,249 +161,143 @@ export default function EnterResult() {
     setSubmitting(false);
   }
 
-  const inputStyle = (disabled) => ({
-    width: 72, padding: '10px', borderRadius: 8,
-    border: '1px solid', borderColor: disabled ? '#1a2a1a' : '#2e4a2e',
-    background: disabled ? '#0f1a0f' : '#111f11',
-    color: disabled ? '#2e4a2e' : '#fff',
-    fontSize: 16, fontWeight: 700, textAlign: 'center',
-    boxSizing: 'border-box',
-  });
+  const shell = children => (
+    <div className="defi"><div className="page narrow">{children}</div></div>
+  );
 
-  if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#0f1f0f', padding: 40, fontSize: 14, color: '#4a7a4a' }}>
-      Yükleniyor...
+  if (loading) return shell(<div className="card empty">Yükleniyor...</div>);
+
+  const title = match => (
+    <h3 className="match-title">{match.fromTeamName}<span className="vs">vs</span>{match.toTeamName}</h3>
+  );
+  const choice = (selected, onClick, children) => (
+    <button type="button" className={'option center' + (selected ? ' selected' : '')} aria-pressed={selected} onClick={onClick}>{children}</button>
+  );
+  const nameOf = side => (side === 'team1' ? selectedMatch.fromTeamName : selectedMatch.toTeamName);
+  const setRow = (label, value, setValue, outcome, { disabled = false, max = 7 } = {}) => (
+    <div className="score-grid">
+      <span className="label">{label}</span>
+      {['team1', 'team2'].map(side => (
+        <input key={side} type="number" inputMode="numeric" min="0" max={max} className="input score" disabled={disabled}
+          aria-label={label + ' ' + nameOf(side)} value={value[side]} onChange={e => setValue({ ...value, [side]: e.target.value })} />
+      ))}
+      <span className={'muted' + (outcome && outcome !== 'tie' ? ' accent' : '')}>
+        {outcome === 'tie' ? 'Berabere' : outcome ? nameOf(outcome) + ' kazandı' : ''}
+      </span>
     </div>
   );
 
-  return (
-    <div style={{ minHeight: '100vh', background: '#0f1f0f', color: '#fff', fontFamily: 'system-ui, sans-serif' }}>
-      <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 24px' }}>
+  return shell(
+    <>
+      <header className="stack">
+        <a href="/" className="back">← Sıralamalara geri dön</a>
+        <h1>Sonuç <span className="accent">Bildir</span></h1>
+        <p className="muted">Skor girişlerinde bir hata yaptıysanız, lütfen admin ile iletişime geçiniz</p>
+      </header>
 
-        <div style={{ paddingTop: 48, paddingBottom: 24, borderBottom: '1px solid #1e3a1e' }}>
-          <a href="/" style={{ fontSize: 13, color: '#4a7a4a', textDecoration: 'none' }}>← Sıralamalara geri dön</a>
-          <h1 style={{ fontSize: 32, fontWeight: 800, margin: '12px 0 4px' }}>
-            Sonuç <span style={{ color: '#8bc34a' }}>Bildir</span>
-          </h1>
-          <p style={{ fontSize: 13, color: '#4a7a4a', margin: 0 }}>Skor girişlerinde bir hata yaptıysanız, lütfen admin ile iletişime geçiniz</p>
+      {error && <div className="alert error" role="alert">{error}</div>}
+
+      {view === 'success' && (
+        <div className="card featured stack lg">
+          <h3 className="accent">🎾 Sonuç girildi!</h3>
+          <p className="muted">{isTie || isAbandonedSplit ? 'Sıralama değişmedi.' : 'Sıralama güncellendi.'}</p>
+          <a href="/" className="btn primary">Sıralamalara geri dön</a>
         </div>
+      )}
 
-        <div style={{ paddingTop: 32, paddingBottom: 48 }}>
-
-          {error && (
-            <div style={{ background: '#2a0f0f', border: '1px solid #cc000044', borderRadius: 8, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#ff6b6b' }}>
-              {error}
+      {view === 'select-match' && (
+        <div className="stack">
+          <p className="label">Maçınızı Seçin</p>
+          {matches.length === 0 ? (
+            <div className="card empty">
+              <p>Aktif maç yok.</p>
+              <p className="muted">Sonuç girilebilmesi için maç teklifinin kabul edilmesi gerekmektedir.</p>
             </div>
-          )}
-
-          {view === 'success' && (
-            <div style={{ background: '#0f2a0f', border: '1px solid #4caf5044', borderRadius: 12, padding: '40px 24px', textAlign: 'center' }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>🎾</div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#8bc34a', marginBottom: 8 }}>Sonuç girildi!</div>
-              <div style={{ fontSize: 13, color: '#4a7a4a', marginBottom: 24 }}>
-                {isTie || isAbandonedSplit ? 'Sıralama değişmedi.' : 'Sıralama güncellendi.'}
-              </div>
-              <a href="/" style={{ display: 'inline-block', padding: '10px 28px', borderRadius: 8, background: '#8bc34a', color: '#0f1f0f', fontSize: 13, fontWeight: 700, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Sıralamalara geri dön
-              </a>
-            </div>
-          )}
-
-          {view === 'select-match' && (
-            <div>
-              <p style={{ fontSize: 11, fontWeight: 600, marginBottom: 16, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Maçınızı Seçin
-              </p>
-              {matches.length === 0 ? (
-                <div style={{ padding: '48px 24px', borderRadius: 12, border: '1px solid #1e3a1e', textAlign: 'center' }}>
-                  <div style={{ fontSize: 36, marginBottom: 12 }}>⏳</div>
-                  <div style={{ fontSize: 14, color: '#4a7a4a' }}>Aktif maç yok.</div>
-                  <div style={{ fontSize: 13, color: '#2e4a2e', marginTop: 6 }}>Sonuç girilebilmesi için maç teklifinin kabul edilmesi gerekmektedir.</div>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {matches.map(match => (
-                    <div key={match.id}
-                      onClick={() => {
-                        setSelectedMatch(match);
-                        setView('enter-result');
-                        setWinnerId('');
-                        setMatchResult('winner');
-                        setOnlyOneSet(false);
-                        setSet1({ team1: '', team2: '' });
-                        setSet2({ team1: '', team2: '' });
-                        setSet3({ team1: '', team2: '' });
-                      }}
-                      style={{ padding: '18px 20px', borderRadius: 12, border: '1px solid #1e3a1e', background: '#131f13', cursor: 'pointer' }}
-                      onMouseEnter={e => e.currentTarget.style.borderColor = '#8bc34a'}
-                      onMouseLeave={e => e.currentTarget.style.borderColor = '#1e3a1e'}
-                    >
-                      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
-                        {match.fromTeamName}
-                        <span style={{ color: '#4a7a4a', fontWeight: 400, margin: '0 10px', fontSize: 13 }}>vs</span>
-                        {match.toTeamName}
-                      </div>
-                      {match.scheduledAt ? (
-                        <div style={{ fontSize: 12, color: '#8bc34a' }}>📅 {formatScheduled(match.scheduledAt)}</div>
-                      ) : (
-                        <div style={{ fontSize: 12, color: '#4a7a4a' }}>Maç ayarlandı — sonuç bekleniyor</div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {view === 'enter-result' && selectedMatch && (
-            <div>
-              <div style={{ marginBottom: 28, padding: '16px 20px', background: '#162a16', borderRadius: 12, border: '1px solid #2e4a2e' }}>
-                <div style={{ fontSize: 11, color: '#4caf50', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Maç</div>
-                <div style={{ fontSize: 16, fontWeight: 700 }}>
-                  {selectedMatch.fromTeamName}
-                  <span style={{ color: '#4a7a4a', fontWeight: 400, margin: '0 10px', fontSize: 13 }}>vs</span>
-                  {selectedMatch.toTeamName}
-                </div>
-                {selectedMatch.scheduledAt && (
-                  <div style={{ fontSize: 12, color: '#8bc34a', marginTop: 6 }}>📅 {formatScheduled(selectedMatch.scheduledAt)}</div>
-                )}
-              </div>
-
-              <div style={{ marginBottom: 20 }}>
-                <p style={{ fontSize: 11, fontWeight: 600, marginBottom: 10, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Maç Sonucu</p>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <div onClick={() => { setMatchResult('winner'); setWinnerId(''); }}
-                    style={{ flex: 1, padding: '10px', borderRadius: 8, border: '1px solid', borderColor: matchResult === 'winner' ? '#8bc34a' : '#2e4a2e', background: matchResult === 'winner' ? '#162a16' : '#111f11', cursor: 'pointer', textAlign: 'center', fontSize: 13, fontWeight: 600 }}>
-                    🏆 Kazanan var
-                  </div>
-                  <div onClick={() => { setMatchResult('tie'); setWinnerId(''); }}
-                    style={{ flex: 1, padding: '10px', borderRadius: 8, border: '1px solid', borderColor: matchResult === 'tie' ? '#8888ff' : '#2e4a2e', background: matchResult === 'tie' ? '#1a1a2a' : '#111f11', cursor: 'pointer', textAlign: 'center', fontSize: 13, fontWeight: 600, color: matchResult === 'tie' ? '#8888ff' : '#fff' }}>
-                    🤝 Berabere
-                  </div>
-                </div>
-                {matchResult === 'tie' && (
-                  <div style={{ marginTop: 8, padding: '8px 12px', background: '#1a1a2a', borderRadius: 8, border: '1px solid #3a3a6a', fontSize: 12, color: '#8888ff' }}>
-                    Skor eşitse sıralama değişmez.
-                  </div>
-                )}
-                {isAbandonedSplit && matchResult === 'winner' && (
-                  <div style={{ marginTop: 8, padding: '8px 12px', background: '#1a1a2a', borderRadius: 8, border: '1px solid #3a3a6a', fontSize: 12, color: '#8888ff' }}>
-                    ⚠ 1-1 berabere, tiebreak oynanmadı — sıralama değişmeyecek.
-                  </div>
-                )}
-              </div>
-
-              <div style={{ marginBottom: 20 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                  <p style={{ fontSize: 11, fontWeight: 600, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>Set Skorları</p>
-                  <div onClick={() => { setOnlyOneSet(!onlyOneSet); setSet2({ team1: '', team2: '' }); setSet3({ team1: '', team2: '' }); }}
-                    style={{ fontSize: 11, padding: '3px 10px', borderRadius: 20, border: '1px solid', borderColor: onlyOneSet ? '#e09040' : '#2e4a2e', background: onlyOneSet ? '#2a1a0f' : '#111f11', color: onlyOneSet ? '#e09040' : '#4a7a4a', cursor: 'pointer', fontWeight: 600 }}>
-                    {onlyOneSet ? '✓ Tek set' : 'Tek set mi?'}
-                  </div>
-                </div>
-                <p style={{ fontSize: 12, color: '#4a7a4a', marginBottom: 16, marginTop: 0 }}>
-                  {onlyOneSet ? 'Sadece 1 set oynandı.' : 'En fazla 2 set. 1-1 berabere kalınırsa tiebreak oynanır (10\'a ilk ulaşan kazanır).'}
-                </p>
-
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8, gap: 8 }}>
-                  <div style={{ width: 30 }}></div>
-                  <div style={{ width: 72, fontSize: 11, color: '#4a7a4a', textAlign: 'center' }}>{selectedMatch.fromTeamName.split(' ')[0]}</div>
-                  <div style={{ width: 18 }}></div>
-                  <div style={{ width: 72, fontSize: 11, color: '#4a7a4a', textAlign: 'center' }}>{selectedMatch.toTeamName.split(' ')[0]}</div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12, gap: 8 }}>
-                  <div style={{ width: 30, fontSize: 11, color: '#4a7a4a', fontWeight: 600 }}>S1</div>
-                  <input type="number" min="0" max="7" value={set1.team1}
-                    onChange={e => setSet1({ ...set1, team1: e.target.value })}
-                    style={inputStyle(false)} />
-                  <div style={{ fontSize: 18, color: '#2e4a2e', fontWeight: 700 }}>—</div>
-                  <input type="number" min="0" max="7" value={set1.team2}
-                    onChange={e => setSet1({ ...set1, team2: e.target.value })}
-                    style={inputStyle(false)} />
-                  {set1Winner() && set1Winner() !== 'tie' && (
-                    <div style={{ fontSize: 11, color: '#8bc34a', fontWeight: 600 }}>
-                      {set1Winner() === 'team1' ? selectedMatch.fromTeamName : selectedMatch.toTeamName} kazandı
-                    </div>
-                  )}
-                  {set1Winner() === 'tie' && (
-                    <div style={{ fontSize: 11, color: '#8888ff', fontWeight: 600 }}>Berabere</div>
-                  )}
-                </div>
-
-                {!onlyOneSet && (
-                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12, gap: 8 }}>
-                    <div style={{ width: 30, fontSize: 11, color: set1Winner() ? '#4a7a4a' : '#2e4a2e', fontWeight: 600 }}>S2</div>
-                    <input type="number" min="0" max="7" value={set2.team1}
-                      onChange={e => setSet2({ ...set2, team1: e.target.value })}
-                      disabled={!set1Winner()}
-                      style={inputStyle(!set1Winner())} />
-                    <div style={{ fontSize: 18, color: '#2e4a2e', fontWeight: 700 }}>—</div>
-                    <input type="number" min="0" max="7" value={set2.team2}
-                      onChange={e => setSet2({ ...set2, team2: e.target.value })}
-                      disabled={!set1Winner()}
-                      style={inputStyle(!set1Winner())} />
-                    {set2Winner() && set2Winner() !== 'tie' && (
-                      <div style={{ fontSize: 11, color: '#8bc34a', fontWeight: 600 }}>
-                        {set2Winner() === 'team1' ? selectedMatch.fromTeamName : selectedMatch.toTeamName} kazandı
-                      </div>
-                    )}
-                    {set2Winner() === 'tie' && (
-                      <div style={{ fontSize: 11, color: '#8888ff', fontWeight: 600 }}>Berabere</div>
-                    )}
-                  </div>
-                )}
-
-                {isTiebreak && (
-                  <div>
-                    <div style={{ padding: '10px 14px', background: '#1a2a0f', borderRadius: 8, border: '1px solid #4a5a2a', marginBottom: 12, fontSize: 12, color: '#c8e64a' }}>
-                      ⚡ Setler 1-1 berabere, tiebreak skorlarını girin.
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div style={{ width: 30, fontSize: 11, color: '#c8e64a', fontWeight: 600 }}>TB</div>
-                      <input type="number" min="0" max="10" value={set3.team1}
-                        onChange={e => setSet3({ ...set3, team1: e.target.value })}
-                        style={{ ...inputStyle(false), borderColor: '#4a5a2a' }} />
-                      <div style={{ fontSize: 18, color: '#2e4a2e', fontWeight: 700 }}>—</div>
-                      <input type="number" min="0" max="10" value={set3.team2}
-                        onChange={e => setSet3({ ...set3, team2: e.target.value })}
-                        style={{ ...inputStyle(false), borderColor: '#4a5a2a' }} />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {matchResult === 'winner' && !isAbandonedSplit && (
-                <div style={{ marginBottom: 28 }}>
-                  <p style={{ fontSize: 11, fontWeight: 600, marginBottom: 14, color: '#8bc34a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Kazanan</p>
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <div onClick={() => setWinnerId(selectedMatch.fromTeamId)}
-                      style={{ flex: 1, padding: '16px 12px', borderRadius: 10, border: '1px solid', borderColor: winnerId === selectedMatch.fromTeamId ? '#8bc34a' : '#1e3a1e', background: winnerId === selectedMatch.fromTeamId ? '#162a16' : '#131f13', cursor: 'pointer', textAlign: 'center', fontSize: 14, fontWeight: 700 }}>
-                      {winnerId === selectedMatch.fromTeamId && <div style={{ fontSize: 20, marginBottom: 4 }}>🏆</div>}
-                      {selectedMatch.fromTeamName}
-                    </div>
-                    <div onClick={() => setWinnerId(selectedMatch.toTeamId)}
-                      style={{ flex: 1, padding: '16px 12px', borderRadius: 10, border: '1px solid', borderColor: winnerId === selectedMatch.toTeamId ? '#8bc34a' : '#1e3a1e', background: winnerId === selectedMatch.toTeamId ? '#162a16' : '#131f13', cursor: 'pointer', textAlign: 'center', fontSize: 14, fontWeight: 700 }}>
-                      {winnerId === selectedMatch.toTeamId && <div style={{ fontSize: 20, marginBottom: 4 }}>🏆</div>}
-                      {selectedMatch.toTeamName}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <button onClick={handleSubmit} disabled={submitting}
-                style={{ width: '100%', padding: 16, borderRadius: 10, border: 'none', background: isTie || isAbandonedSplit ? '#3a3a8a' : '#8bc34a', color: isTie || isAbandonedSplit ? '#fff' : '#0f1f0f', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: submitting ? 0.7 : 1, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
-                {submitting ? 'Gönderiliyor...' : isTie ? 'Berabere olarak kaydet' : isAbandonedSplit ? 'Tamamlanmadı olarak kaydet' : 'Gönder'}
+          ) : (
+            matches.map(match => (
+              <button type="button" key={match.id} className="option center"
+                onClick={() => {
+                  setSelectedMatch(match);
+                  setView('enter-result');
+                  setWinnerId('');
+                  setMatchResult('winner');
+                  setOnlyOneSet(false);
+                  setSet1({ team1: '', team2: '' });
+                  setSet2({ team1: '', team2: '' });
+                  setSet3({ team1: '', team2: '' });
+                }}>
+                {title(match)}
+                <span className="muted">{match.scheduledAt ? '📅 ' + formatScheduled(match.scheduledAt) : 'Maç ayarlandı — sonuç bekleniyor'}</span>
               </button>
-
-              <button onClick={() => { setSelectedMatch(null); setView('select-match'); setError(''); }}
-                style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid #2e4a2e', background: 'transparent', fontSize: 13, cursor: 'pointer', color: '#4a7a4a' }}>
-                Geri
-              </button>
-            </div>
+            ))
           )}
         </div>
-      </div>
-    </div>
+      )}
+
+      {view === 'enter-result' && selectedMatch && (
+        <div className="stack lg">
+          <div className="card raised stack">
+            <span className="label">Maç</span>
+            {title(selectedMatch)}
+            {selectedMatch.scheduledAt && <p className="mono accent">📅 {formatScheduled(selectedMatch.scheduledAt)}</p>}
+          </div>
+
+          <div className="stack">
+            <p className="label">Maç Sonucu</p>
+            <div className="row">
+              {choice(matchResult === 'winner', () => { setMatchResult('winner'); setWinnerId(''); }, '🏆 Kazanan var')}
+              {choice(isTie, () => { setMatchResult('tie'); setWinnerId(''); }, '🤝 Berabere')}
+            </div>
+            {isTie && <div className="alert">Skor eşitse sıralama değişmez.</div>}
+            {isAbandonedSplit && matchResult === 'winner' && <div className="alert warn">⚠ 1-1 berabere, tiebreak oynanmadı — sıralama değişmeyecek.</div>}
+          </div>
+
+          <div className="stack">
+            <div className="row">
+              <p className="label">Set Skorları</p>
+              <button type="button" className={'pill' + (onlyOneSet ? ' warn' : '')} aria-pressed={onlyOneSet}
+                onClick={() => { setOnlyOneSet(!onlyOneSet); setSet2({ team1: '', team2: '' }); setSet3({ team1: '', team2: '' }); }}>
+                {onlyOneSet ? '✓ Tek set' : 'Tek set mi?'}
+              </button>
+            </div>
+            <p className="muted">{onlyOneSet ? 'Sadece 1 set oynandı.' : "En fazla 2 set. 1-1 berabere kalınırsa tiebreak oynanır (10'a ilk ulaşan kazanır)."}</p>
+            <div className="score-grid">
+              <span />
+              <span className="muted">{selectedMatch.fromTeamName.split(' ')[0]}</span>
+              <span className="muted">{selectedMatch.toTeamName.split(' ')[0]}</span>
+            </div>
+            {setRow('S1', set1, setSet1, set1Winner())}
+            {!onlyOneSet && setRow('S2', set2, setSet2, set2Winner(), { disabled: !set1Winner() })}
+            {isTiebreak && (
+              <>
+                <div className="alert warn">⚡ Setler 1-1 berabere, tiebreak skorlarını girin.</div>
+                {setRow('TB', set3, setSet3, null, { max: 10 })}
+              </>
+            )}
+          </div>
+
+          {matchResult === 'winner' && !isAbandonedSplit && (
+            <div className="stack">
+              <p className="label">Kazanan</p>
+              <div className="row">
+                {[[selectedMatch.fromTeamId, selectedMatch.fromTeamName], [selectedMatch.toTeamId, selectedMatch.toTeamName]].map(([id, name]) => (
+                  <button type="button" key={id} className={'option center' + (winnerId === id ? ' selected' : '')} aria-pressed={winnerId === id} onClick={() => setWinnerId(id)}>
+                    {winnerId === id && <span>🏆</span>}
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="stack">
+            <button type="button" className="btn primary block" onClick={handleSubmit} disabled={submitting}>
+              {submitting ? 'Gönderiliyor...' : isTie ? 'Berabere olarak kaydet' : isAbandonedSplit ? 'Tamamlanmadı olarak kaydet' : 'Gönder'}
+            </button>
+            <button type="button" className="btn block" onClick={() => { setSelectedMatch(null); setView('select-match'); setError(''); }}>Geri</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
